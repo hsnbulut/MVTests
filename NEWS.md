@@ -1,3 +1,22 @@
+# MVTests 2.4.0
+
+* `RobPer_GVTest()` now computes the MCD consistency factor of each group, and
+  of every permuted group, from its number of distant rows. The test has a
+  single stage and no observation is deleted. The usual fixed factor makes the
+  test reject too often when the fractions of outliers differ between groups.
+* This changes the default results. `adjust = FALSE` gives the results of
+  version 2.3.6 for the same seed.
+* With the adjusted factor a failed permutation fit counts against rejection,
+  a failed fit to the data gives a p-value of 1 with a warning. At least two
+  variables and 2p + 1 rows per group are needed.
+* New arguments `delta`, `B.cut` and `nsamp` control the count of distant rows
+  and FastMCD; `cores` runs the test in parallel with identical results.
+* `companion = TRUE` adds a Monte Carlo version of the test for Gaussian data
+  and pairwise comparisons with simultaneous confidence intervals.
+* New components `count`, `distant`, `cutoff` and `log.gv`; the summary shows
+  them by group. A coverage of `alpha = 0.5` is now accepted.
+* `robustbase` moved from Suggests to Imports.
+
 # MVTests 2.3.6
 
 * Added the X/mu0/Sigma/n/p/nper interface for one-sample cellMCD calibration.

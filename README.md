@@ -42,6 +42,38 @@ fit$shrink_final
 
 
 
+## Robust Test for Equality of Generalized Variances
+
+`RobPer_GVTest()` tests whether several multivariate populations have the same
+generalized variance (determinant of the covariance matrix). It is a
+permutation test based on the reweighted MCD estimator. The consistency factor
+of the MCD is computed for each group, and again in every permuted group, from
+the number of distant rows. The distant rows are only counted; no observation
+is deleted.
+
+```r
+library(MVTests)
+
+data(crabs, package = "MASS")
+g <- paste0(crabs$sp, crabs$sex)
+keep <- g %in% c("BM", "BF", "OM")
+X <- crabs[keep, c("FL", "RW", "CL", "CW", "BD")]
+
+fit <- RobPer_GVTest(X, g[keep], B = 1999, alpha = 0.75,
+                     companion = TRUE, seed = 123)
+summary(fit)
+fit$count     # number of distant rows in each group
+fit$distant   # their row numbers
+fit$pairs     # pairwise comparisons (Gaussian data)
+```
+
+`alpha` is the MCD coverage, not the significance level. Choose it before the
+analysis from the number of outliers per group that should be tolerated. The
+Monte Carlo test and the pairwise comparisons requested by `companion = TRUE`
+assume Gaussian data. Use `cores` to shorten the computation on Linux and macOS.
+`adjust = FALSE` gives the test of version 2.3.6 and earlier, which uses the
+fixed consistency factor.
+
 ## Robust High-Dimensional MANOVA Test
 
 The `RobHDMANOVA()` function performs a weighted MRCD-based robust MANOVA test for high-dimensional data.
