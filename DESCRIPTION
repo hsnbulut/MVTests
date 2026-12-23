@@ -1,16 +1,16 @@
 Package: MVTests
 Type: Package
-Date: 2026-10-13
+Date: 2026-12-23
 Title: Multivariate Hypothesis Tests
-Version: 2.3.6
+Version: 2.4.0
 Authors@R: person(given="Hasan", family="Bulut", email="hasan.bulut@omu.edu.tr", role=c("aut","cre"))
 Author: Hasan Bulut [aut, cre]
 Maintainer: Hasan Bulut <hasan.bulut@omu.edu.tr>
 Description: Multivariate hypothesis tests and confidence intervals...
 License: GPL-2
 Depends: R (>= 4.0)
-Imports: stats, mvtnorm, Matrix, MASS, rrcov, cellWise
-Suggests: robustbase, testthat (>= 3.2.0)
+Imports: stats, utils, parallel, mvtnorm, Matrix, MASS, robustbase, rrcov, cellWise
+Suggests: testthat (>= 3.2.0)
 Encoding: UTF-8
 LazyData: true
 Config/roxygen2/version: 8.1.0
