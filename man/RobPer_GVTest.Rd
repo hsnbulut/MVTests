@@ -4,7 +4,21 @@
 \alias{RobPer_GVTest}
 \title{Robust permutation test for equality of generalized variances}
 \usage{
-RobPer_GVTest(x, group, B = 999, alpha = 0.75, seed = NULL, na.rm = TRUE)
+RobPer_GVTest(
+  x,
+  group,
+  B = 999,
+  alpha = 0.75,
+  seed = NULL,
+  na.rm = TRUE,
+  adjust = TRUE,
+  delta = 0.01,
+  B.cut = 1999,
+  nsamp = 500,
+  companion = FALSE,
+  conf.level = 0.95,
+  cores = 1L
+)
 }
 \arguments{
 \item{x}{A numeric matrix or data frame. Rows are observations and columns
@@ -12,53 +26,136 @@ are variables.}
 
 \item{group}{A vector identifying the population or group of each row.}
 
-\item{B}{Integer number of permutations. The default is 999.}
+\item{B}{Integer number of permutations. The default is 999. With
+\code{companion = TRUE} it is also the number of Monte Carlo draws.}
 
-\item{alpha}{Numeric MCD coverage fraction in `(0.5, 1]`. The default is
-0.75.}
+\item{alpha}{Numeric MCD coverage fraction in \code{[0.5, 1]}. The default is
+0.75. This is not the significance level of the test.}
 
 \item{seed}{Optional integer random seed.}
 
-\item{na.rm}{Logical; if `TRUE`, rows containing missing values are removed.
-If `FALSE`, missing values produce an error.}
+\item{na.rm}{Logical; if \code{TRUE}, rows containing missing values are removed.
+If \code{FALSE}, missing values produce an error.}
+
+\item{adjust}{Logical; if \code{TRUE} (default), the consistency factor is
+adjusted to the number of distant rows. \code{FALSE} gives the test of
+MVTests 2.3.6 and earlier, which uses the usual fixed factor.}
+
+\item{delta}{Family-wise level of the simulated cutoff beyond which a row
+is counted as distant. The default is 0.01.}
+
+\item{B.cut}{Integer number of Gaussian samples used to simulate the
+cutoff. It must be at least \eqn{k/\delta - 1}{k/delta - 1}; otherwise the
+cutoff is infinite and no row can be counted.}
+
+\item{nsamp}{Number of random starting subsets of FastMCD.}
+
+\item{companion}{Logical; if \code{TRUE}, the Monte Carlo version of the test
+for Gaussian data and simultaneous pairwise comparisons are added.}
+
+\item{conf.level}{Simultaneous confidence level of the pairwise intervals.}
+
+\item{cores}{Number of processor cores. Results do not depend on it. Values
+above 1 are not available on Windows.}
 }
 \value{
-An object of class `RobPer_GVTest`, `MVTests`, and `list` with the
-  following components: `statistic`, `p.value`, `successful`, `failed`,
-  `permutation.statistics`, `B`, `alpha`, `group.sizes`, `p`, `k`, and
-  `method`.
+An object of class \code{RobPer_GVTest}, \code{MVTests}, and \code{list} with the
+  following components:
+  \item{statistic}{Observed value of the statistic.}
+  \item{p.value}{Permutation p-value.}
+  \item{successful, failed}{Numbers of permutations with and without a
+    valid MCD fit in every group. If the fit to the data fails, no
+    permutation is run and \code{failed} is \code{NA}.}
+  \item{permutation.statistics}{The \code{B} permuted statistics; \code{NA} marks a
+    failed fit.}
+  \item{B, alpha, adjust, group.sizes, group.levels, p, k, method,
+    data.name, call}{Settings and description of the analysis.}
+
+  With \code{adjust = TRUE} also:
+  \item{count}{Number of distant rows used in the factor of each group,
+    at most \eqn{n_i - h_i}.}
+  \item{distant}{Row numbers in \code{x} of the distant rows, by group. They are
+    reported only; all of them stay in the analysis.}
+  \item{cutoff}{Simulated cutoff for the squared robust distances.}
+  \item{log.gv}{Logarithms of the robust generalized variances.}
+  \item{delta, B.cut, nsamp}{Settings of the adjustment.}
+
+  With \code{companion = TRUE} also:
+  \item{p.companion}{P-value of the Monte Carlo test.}
+  \item{pairs}{Data frame with the estimated log ratio of generalized
+    variances of each pair of groups, its simultaneous confidence limits
+    and the adjusted p-value.}
+  \item{conf.level}{Simultaneous confidence level.}
 }
 \description{
-Computes an MCD-based permutation test for
-\eqn{H_0: |\Sigma_1| = \cdots = |\Sigma_k|} in a low-dimensional
-multivariate setting. Group-specific robust shape transformations are
-applied before the generalized-variance statistic is recalculated. The
-scale component is retained; it is not divided out after transformation.
+Tests \eqn{H_0: |\Sigma_1| = \cdots = |\Sigma_k|} with a single-stage
+permutation test based on the reweighted minimum covariance determinant
+(MCD) estimator. The consistency factor of the MCD is computed separately
+for each group, and again in every permuted group, from the number of
+distant rows. No observation is deleted.
 }
 \details{
-The permutation p-value is calculated as
-\deqn{(1 + \sum_b I(T_b^* \geq T_{obs}))/(1+B_{ok}),}
-where the sum is over successful permutations and `B_ok` is the number of
-successful permutation fits. The observed and permuted statistics use the
-same MCD-based transformation and refitting pipeline.
+For each group the usual reweighted MCD is computed first. The rows whose
+squared robust distance exceeds a simulated cutoff are counted; the cutoff
+is the upper \eqn{\delta/k}{delta/k} quantile of the largest squared distance
+in a Gaussian sample of the same size. If \eqn{m_i} rows are counted, the
+raw MCD subset of \eqn{h_i} rows is kept, but its consistency factor is
+computed for the coverage \eqn{h_i/(n_i - m_i)} instead of
+\eqn{h_i/n_i}, and the reweighting step is repeated for all \eqn{n_i} rows.
+With \eqn{\tau_i = p^{-1} \log |\tilde C_i|}{tau_i = log|C_i| / p} for the
+resulting scatter matrix, the statistic is
+\deqn{T = p \{ n \log ( n^{-1} \sum_i n_i e^{\tau_i} ) -
+  \sum_i n_i \tau_i \}.}{T = p (n log(sum(n_i exp(tau_i)) / n) -
+  sum(n_i tau_i)).}
 
-If \eqn{S_i} is the group-specific MCD scatter matrix, the robust scale
-component is \eqn{a_i = |S_i|^{1/p}} and the shape matrix is
-\eqn{Q_i = S_i/a_i}. The transformed observations are multiplied by
-\eqn{Q_i^{-1/2}}. No additional division by \eqn{\sqrt{a_i}} is applied,
-because that would remove the generalized-variance information being tested.
+For the permutation distribution every group is centred and multiplied by
+the inverse symmetric square root of its shape matrix, which has determinant
+one. The rows are pooled and allocated at random to groups of the original
+sizes, and all steps, including the count, are repeated. The p-value is
+\deqn{(1 + \#\{b : T^{(b)} \ge T\})/(B + 1).}{(1 + #{b : T_b >= T})/(B + 1).}
+A failed fit in a permuted data set counts against rejection, and a failed
+fit to the observed data gives a p-value of 1 with a warning.
+
+The permutation test is not exact; its justification is asymptotic, for
+Gaussian regular rows and well separated contaminated rows. It is not
+protected against contaminated rows close to the regular data or at their
+centre, nor against more than \eqn{n_i - h_i} contaminated rows in a group.
+A count equal to \eqn{n_i - h_i} indicates that the coverage may be too
+large. The coverage should be fixed before the test is carried out.
+
+With \code{companion = TRUE} the same statistic is also compared with \code{B}
+simulated standard normal data sets. This test and the pairwise procedure
+have exact finite-sample error control for uncontaminated Gaussian data,
+but they are not reliable for data with heavier tails.
+
+With \code{adjust = FALSE} the usual factor is used, failed permutations are left
+out of the p-value, and the arguments after \code{adjust} are not used. That test
+rejects too often when the fractions of outliers differ between groups.
 }
 \examples{
-\dontrun{
-if (requireNamespace("rrcov", quietly = TRUE)) {
-  set.seed(1)
-  x <- rbind(matrix(rnorm(60), 20, 3),
-             matrix(rnorm(60), 20, 3))
-  g <- rep(c("A", "B"), each = 20)
-  fit <- RobPer_GVTest(x, g, B = 99, seed = 123)
-  fit
-  summary(fit)
-}
+set.seed(1)
+x <- rbind(matrix(rnorm(80), 40, 2), matrix(rnorm(80), 40, 2))
+x[1:4, ] <- x[1:4, ] + 10
+g <- rep(c("A", "B"), each = 40)
+# B, B.cut and nsamp are small here only to limit the running time
+fit <- RobPer_GVTest(x, g, B = 19, B.cut = 199, nsamp = 50, seed = 123)
+fit
+fit$distant
+\donttest{
+data(crabs, package = "MASS")
+sp <- paste0(crabs$sp, crabs$sex)
+keep <- sp \%in\% c("BM", "BF", "OM")
+fit <- RobPer_GVTest(crabs[keep, c("FL", "RW", "CL", "CW", "BD")], sp[keep],
+                     B = 199, B.cut = 399, companion = TRUE, seed = 123)
+summary(fit)
 }
 
+}
+\references{
+Rousseeuw, P. J. and Van Driessen, K. (1999). A fast algorithm for the
+minimum covariance determinant estimator. \emph{Technometrics}, 41,
+212--223.
+
+Pison, G., Van Aelst, S. and Willems, G. (2002). Small sample corrections
+for LTS and MCD. \emph{Metrika}, 55, 111--123.
 }
